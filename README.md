@@ -2,7 +2,7 @@
 
 **Account intelligence engine for the cold chain.**
 
-COLDPATH turns public regulatory data into a researched, gated, attributable prospect list. Any US facility holding more than 10,000 lb of anhydrous ammonia must file a Risk Management Plan with the EPA, and those filings are public — which makes the registry a near-complete map of the cold-chain market. The current pull resolves **1,382 facilities into 125 accounts across 774 sites in 43 states**.
+COLDPATH turns public regulatory data into a researched, gated, attributable prospect list. Any US facility holding more than 10,000 lb of anhydrous ammonia must file a Risk Management Plan with the EPA, and those filings are public — which makes the registry a near-complete map of the cold-chain market. The current pull resolves **1,382 facilities into 126 accounts across 779 sites in 43 states**. That is the registry census, customers included. The browser demo embeds an earlier connector snapshot (117 accounts / 755 sites); the difference is the 14–15 September data fixes, each one a regression test ([`BRIEF-LEDGER.md`](BRIEF-LEDGER.md)).
 
 The hard part is not fetching the data. It is deciding what may be trusted, what must be reviewed by a person, and what must never reach outbound — and proving those decisions in code rather than describing them in a document.
 
@@ -12,6 +12,7 @@ The hard part is not fetching the data. It is deciding what may be trusted, what
 
 | If you want to… | Read |
 |---|---|
+| See what was agreed, what was asked for later, and which rules did not move | **[`BRIEF-LEDGER.md`](BRIEF-LEDGER.md)**: the brief and every change request |
 | Run the code, see the tests pass | **[`app/README.md`](app/README.md)** — the operational guide |
 | Understand the architecture and milestones | [`PRODUCT-PLAN.md`](PRODUCT-PLAN.md) |
 | Understand the data rules | [`phase1/INGESTION-GATES.md`](phase1/INGESTION-GATES.md) — 49 gates across 5 ingestion paths |
