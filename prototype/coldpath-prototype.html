@@ -4155,15 +4155,17 @@ const CHANGES=[
            'A dry run first. Pressing the button shows the exact diff of what would change in HubSpot. Nothing moves until a person confirms.',
            'A field a person edited in HubSpot since the last sync is flagged as a conflict and kept as they left it, unless the presser deliberately overrides it.',
            'Only human-approved (published) accounts are eligible. In-review, researching and customer records are skipped with a reason.',
-           'Every press is logged: who, when, which records, which fields, the result. The log is append-only and hash-chained.'],
+           'Every press is logged: who, when, which records, which fields, the result. In the app this is the append-only audit table, where the database blocks edits and deletes; this demo shows the same idea as a hash chain.',
+           'If HubSpot or the engine changes between preview and confirm, the confirm is refused and nothing is written.'],
   held:['The engine still holds no CRM credential on any ingestion path.',
         'People, contacts and level 1–2 claims never sync.',
         'Ownership and lifecycle stay HubSpot\'s. The sync never deletes a record.'],
-  tests:'Sync logic runs on this page against mock HubSpot records: scope filter, eligibility, conflict hold, idempotent re-run, chain check.',
-  where:[['Prototype','LIVE','t-green','Sync Console: real logic, mock HubSpot records, nothing leaves the page'],
-         ['Live HubSpot connection','PLANNED','t-gray','No credentials by agreement; Phase 2 if the brief changes']],
+  tests:'37 tests in the app: the sync rules, the client refusing out-of-scope writes before sending, and preview → confirm on a migrated database with tenant isolation on. Breaking the conflict hold or the scope check fails the suite.',
+  where:[['Prototype','LIVE','t-green','HubSpot Sync screen: same rules, mock HubSpot records, nothing leaves the page'],
+         ['Production app','BUILT','t-cyan','Sync service, HubSpot client and button (command line until the UI exists), verified on Postgres 16 against a HubSpot API stand-in'],
+         ['Live HubSpot connection','NEEDS TOKEN','t-amber','Goes live when a HubSpot private-app token is added. No credential is held today']],
   go:'sync',goN:'Open Sync Console',
-  refs:'PRODUCT-PLAN.md decision 4 · phase1/what-is-this/01-crm-target-list.md'},
+  refs:'app/src/services/crm-sync.ts · app/src/lib/gates/crm-sync.ts · app/src/connectors/hubspot/client.ts · PRODUCT-PLAN.md decision 4'},
  {n:3,ask:'Can the same engine qualify a second sector?',
   title:'One engine, a new connector and a scoring brief. Not a rebuild.',
   decision:'Write the bar before writing any connector. A sector qualifies only if a public registry lists its sites and each site passes three tests: C1 meter scale, C2 price exposure, C3 shed buffer. Every buffer estimate must cite a source. Continuous processes (glass, steel, paper, kiln grinding) are refused outright at the gate rather than scored low.',
@@ -4201,7 +4203,7 @@ function vBrief(){
     <table><tbody>${BRIEF.decisions.map(d=>`<tr><td class="sm nowrap"><strong>${esc(d[0])}</strong></td><td class="xs dim">${esc(d[1])}</td></tr>`).join('')}</tbody></table></div>
    <div><div class="lbl" style="margin-bottom:6px">Standards that came with it</div>
     ${BRIEF.standards.map(s=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="sm"><strong>${esc(s[0])}</strong></div><div class="xs dim" style="margin-top:2px">${esc(s[1])}</div></div>`).join('')}
-    <p class="xs dim mt">Each standard is enforced in code with a test, not described in a document. 128 tests and 43 integration checks pass in CI.</p></div>
+    <p class="xs dim mt">Each standard is enforced in code with a test, not described in a document. 174 tests pass, plus 45 integration checks run on both an embedded Postgres and real Postgres 16.</p></div>
   </div></div></div>
 
  <div class="flex mt2" style="gap:10px;margin-bottom:10px"><span class="h3">What was asked for later</span><span class="sp"></span>
@@ -4329,7 +4331,8 @@ function vSync(){
  return h(`<div class="pg"><div style="flex:1"><div class="lbl">Produce</div><div class="h1">HubSpot sync</div>
   <div class="sub mt" style="margin-top:6px;max-width:760px">The agent never writes to the CRM. A person presses a button, and only the agreed fields move.</div></div>
   <span class="tag t-violet">Demo · mock HubSpot records · nothing leaves this page</span>
-  <span class="tag ${SYNC_LIVE?'t-green':'t-gray'}">Live HubSpot connection: ${SYNC_LIVE?'LIVE':'PLANNED'}</span></div>
+  <span class="tag t-cyan" title="app/src/services/crm-sync.ts — the same rules, tested against a HubSpot API stand-in">Production sync: built &amp; tested</span>
+  <span class="tag ${SYNC_LIVE?'t-green':'t-amber'}">Live HubSpot connection: ${SYNC_LIVE?'LIVE':'needs a token'}</span></div>
 
  <div class="grid" style="grid-template-columns:1fr 1fr">
   <div class="card" id="sync-scope"><div class="card-h">${ic('check')}<span class="h3">Syncs: the agreed fields</span><span class="sp"></span><span class="lbl">${SYNC_SCOPE.length} fields · coldpath_* only</span></div>
@@ -4429,7 +4432,7 @@ const TOUR=[
 {v:'crm',sel:'#gate-results',tag:'Ingest 1 of 5',setup(){crmRun(SAMPLE_CSV,'sample_hubspot_export.csv')},t:'Every gate reports, including the ones that pass',
  b:'This is the loaded sample. Read the gate list top to bottom — <b>8 matched, 4 CRM-only, 106 whitespace</b> against the sample file. A real export gives the real whitespace number.<br><br>The whitespace number is the commercial argument. It only exists because the CRM import and the registry pull are reconciled against each other rather than stored separately.<br><br>Correct any field mapping above and the gates re-run instantly.'},
 {v:'sync',sel:'#sync-scope',tag:'Change request 2',t:'Separate from HubSpot, synced with a button',
- b:'The request: <em>"make it separate from HubSpot, but sync the exact things we want with a button."</em><br><br>So the engine holds no CRM credential. The way back is this button, scoped to six agreed fields that the engine owns. It always shows a dry-run diff first. A value a person changed in HubSpot is held, not overwritten. Every press goes into an append-only, hash-chained log.<br><br>The logic is real. The HubSpot records are mock, and nothing leaves the page.'},
+ b:'The request: <em>"make it separate from HubSpot, but sync the exact things we want with a button."</em><br><br>So the engine holds no CRM credential. The way back is this button, scoped to six agreed fields that the engine owns. It always shows a dry-run diff first. A value a person changed in HubSpot is held, not overwritten. Every press goes into an append-only, hash-chained log.<br><br>The HubSpot records on this screen are mock, and nothing leaves the page. The same rules are built into the production app and tested against a stand-in for HubSpot\'s API. It goes live when a HubSpot token is added.'},
 {v:'li',sel:'#lipaste',tag:'Ingest 2 of 5',t:'Reps paste what they find — with attribution',
  b:'Sales Navigator caps exports and automated collection risks account bans, so capture is <b>manual by design</b>. Bulk paste is refused at gate L1.<br><br>Every field is tagged <b>clean</b> or <b>inferred</b>, and separately <b>observed</b> or <b>interpreted</b> — both clickable. Attribution is recorded automatically and immutably: who, when, which URL, and the raw text verbatim.<br><br>Confidence is <b>hard-capped at level 2</b>. There is no code path that raises it — promotion requires an independent level-3 source.'},
 {v:'bd',sel:null,tag:'Ingest 3 of 5',t:'Your old documents, classified not assumed',

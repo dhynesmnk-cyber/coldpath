@@ -15,7 +15,8 @@ export type AuditAction =
   | 'pii.read' | 'pii.grant' | 'pii.revoke'
   | 'capture.create' | 'document.ingest' | 'crm.ingest'
   | 'deliverable.create' | 'deliverable.edit' | 'deliverable.approve' | 'deliverable.publish'
-  | 'account.resolve' | 'account.suppress' | 'review.resolve' | 'role.grant' | 'role.revoke';
+  | 'account.resolve' | 'account.suppress' | 'review.resolve' | 'role.grant' | 'role.revoke'
+  | 'crm.sync';
 
 export interface AuditEntry {
   readonly tenantId?: string | null;

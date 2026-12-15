@@ -80,6 +80,7 @@ export const ROUTES: readonly RouteRule[] = [
   { methods: POST, pattern: /^\/api\/reviews\/[^/]+\/resolve$/, permission: 'review.resolve' },
   { methods: POST, pattern: /^\/api\/accounts\/[^/]+\/assign$/, permission: 'account.assign' },
   { methods: POST, pattern: /^\/api\/roles(\/.*)?$/, permission: 'role.grant' },
+  { methods: POST, pattern: /^\/api\/crm-sync\/(preview|confirm)$/, permission: 'crm.sync' },
 
   // --- pages (the SPA shells; data still comes through /api) ---
   { methods: GET, pattern: /^\/library$/, permission: 'library.read' },

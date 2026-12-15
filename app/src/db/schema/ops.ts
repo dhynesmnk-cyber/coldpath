@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, uuid, jsonb, integer, numeric, index, pgEnum } from 'drizzle-orm/pg-core';
+import { pgTable, text, timestamp, uuid, jsonb, integer, numeric, index, pgEnum, unique } from 'drizzle-orm/pg-core';
 import { tenant } from './tenant.js';
 import { account } from './account.js';
 import { appUser } from './identity.js';
@@ -68,5 +68,28 @@ export const costEvent = pgTable('cost_event', {
   note: text('note'),
 }, (t) => [index('ix_cost_tenant_at').on(t.tenantId, t.at), index('ix_cost_operation').on(t.operation)]);
 
+/**
+ * What the engine last wrote to the CRM, per account and property.
+ *
+ * This is how the sync tells "only the engine moved" from "a person changed it
+ * in HubSpot": if HubSpot no longer holds the value recorded here, someone else
+ * set it, and the sync holds that field as a conflict instead of overwriting it.
+ * Written only after HubSpot confirms the update.
+ */
+export const crmSyncValue = pgTable('crm_sync_value', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  tenantId: uuid('tenant_id').notNull().references(() => tenant.id, { onDelete: 'cascade' }),
+  accountId: uuid('account_id').notNull().references(() => account.id, { onDelete: 'cascade' }),
+  crmId: text('crm_id').notNull(),
+  property: text('property').notNull(),
+  value: text('value').notNull(),
+  writtenBy: uuid('written_by').references(() => appUser.id),
+  writtenAt: timestamp('written_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  unique('uq_crm_sync_value').on(t.tenantId, t.accountId, t.property),
+  index('ix_crm_sync_value_account').on(t.accountId),
+]);
+
 export type ReviewItem = typeof reviewItem.$inferSelect;
 export type CostEvent = typeof costEvent.$inferSelect;
+export type CrmSyncValue = typeof crmSyncValue.$inferSelect;

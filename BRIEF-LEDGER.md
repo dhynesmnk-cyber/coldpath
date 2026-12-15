@@ -73,7 +73,8 @@ References: [`phase1/INGESTION-GATES.md`](phase1/INGESTION-GATES.md) §3 · [`ph
 - A dry run first. Pressing the button shows the exact diff of what would change in HubSpot. Nothing moves until a person confirms.
 - A field a person edited in HubSpot since the last sync is flagged as a conflict and kept as they left it, unless the presser deliberately overrides it.
 - Only human-approved (published) accounts are eligible. In-review, researching and customer records are skipped with a reason.
-- Every press is logged: who, when, which records, which fields, the result. The log is append-only and hash-chained, so an edited or deleted entry shows as a broken chain.
+- Every press is logged: who, when, which records, which fields, the result. In the app this is the append-only audit table, where the database blocks edits and deletes. The demo shows the same idea as a hash chain.
+- If HubSpot or the engine changes between preview and confirm, the confirm is refused and nothing is written.
 
 | Syncs (agreed) | Never syncs |
 |---|---|
@@ -84,14 +85,22 @@ References: [`phase1/INGESTION-GATES.md`](phase1/INGESTION-GATES.md) §3 · [`ph
 - People, contacts and level 1–2 claims never sync.
 - Ownership and lifecycle stay HubSpot's. The sync never deletes a record.
 
-**Tests.** The sync logic runs in the demo against mock HubSpot records: scope filter, eligibility, conflict hold, idempotent re-run, chain check.
+**Tests.** 37 tests in the app:
+- the sync rules: eligibility, new vs update vs conflict, never clearing a field, the plan hash;
+- the HubSpot client refusing an out-of-scope property before it sends anything, honouring rate limits, and surfacing HubSpot validation errors;
+- preview → confirm on a migrated database with tenant isolation on, covering permission refusals, stale previews, held and overridden conflicts, and the audit trail.
+
+Breaking the conflict hold or the scope check fails the suite; both were tried. The production migration and the command-line button were also run end to end on real Postgres 16, as the restricted application role, against the HubSpot API stand-in served over HTTP.
 
 | Where | Status |
 |---|---|
-| Prototype: HubSpot Sync screen, real logic, mock HubSpot records, nothing leaves the page | **LIVE** |
-| Live HubSpot connection | **PLANNED**: no credentials by agreement; Phase 2 if the brief changes |
+| Prototype: HubSpot Sync screen, same rules, mock HubSpot records, nothing leaves the page | **LIVE** |
+| Production app: sync service, HubSpot client, and the button (command line until the UI exists) | **BUILT**, tested against a HubSpot API stand-in |
+| Live HubSpot connection | **NEEDS TOKEN**: goes live when a HubSpot private-app token is added. No credential is held today |
 
-References: [`PRODUCT-PLAN.md`](PRODUCT-PLAN.md) decision 4 · [`phase1/what-is-this/01-crm-target-list.md`](phase1/what-is-this/01-crm-target-list.md)
+How it runs: [`app/README.md`](app/README.md), "HubSpot sync".
+
+References: [`app/src/lib/gates/crm-sync.ts`](app/src/lib/gates/crm-sync.ts) (the rules) · [`app/src/connectors/hubspot/client.ts`](app/src/connectors/hubspot/client.ts) · [`app/src/services/crm-sync.ts`](app/src/services/crm-sync.ts) · [`PRODUCT-PLAN.md`](PRODUCT-PLAN.md) decision 4 · [`phase1/what-is-this/01-crm-target-list.md`](phase1/what-is-this/01-crm-target-list.md)
 
 ### Change 3 — my proposal, not a request: can the same engine qualify a second sector?
 

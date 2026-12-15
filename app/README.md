@@ -2,9 +2,11 @@
 
 Production codebase. See `../PRODUCT-PLAN.md` for architecture and milestones; this file is how to run it.
 
-**Status: M1 core complete.** Foundations, schema, tenancy and RLS (M0), plus the identity layer: OIDC client, session management, RBAC middleware, identity lifecycle and the AUTH-SPEC §12 acceptance suite. What M1 still needs from Ndustrial: an IdP choice and OIDC client registration (§13 of AUTH-SPEC), then live sign-on against it.
+**Status: M1 core complete, plus the HubSpot sync** (change request 2 — see "HubSpot sync" below).
 
-Verification at this commit: typecheck clean, lint clean, 128 vitest tests, and 43/43 plain-node integration checks (19 RLS + 24 acceptance) — run twice, against PGlite **and** against a real Postgres 16 server. The Python reference is verified to reproduce the committed CSVs byte-for-byte (see "Parity is two legs" below).
+**M1:** Foundations, schema, tenancy and RLS (M0), plus the identity layer: OIDC client, session management, RBAC middleware, identity lifecycle and the AUTH-SPEC §12 acceptance suite. What M1 still needs from Ndustrial: an IdP choice and OIDC client registration (§13 of AUTH-SPEC), then live sign-on against it.
+
+Verification at this commit: typecheck clean, lint clean, 174 vitest tests, and 45/45 plain-node integration checks — run twice, against PGlite **and** against a real Postgres 16 server. The Python reference is verified to reproduce the committed CSVs byte-for-byte (see "Parity is two legs" below).
 
 ---
 
@@ -31,6 +33,7 @@ Requires Node 20.11+. No database server needed for local development — tests 
 | `npm run verify:postgres` | The same suite against a REAL Postgres server (needs `DATABASE_URL`) |
 | `python3 ../phase1/connectors/regen_reference.py --check` | Verify the reference CSVs still reproduce from the Python |
 | `npm run db:generate` | Generate a migration from schema changes |
+| `npm run crm-sync -- setup \| preview \| confirm` | The HubSpot sync button, from the command line (see "HubSpot sync") |
 
 ## Memory
 
@@ -60,7 +63,7 @@ This is not belt-and-braces. It immediately found a defect PGlite could not see:
 
 ### 1. Tenancy isolation depends on the database role, not on the query
 
-Row-Level Security is enabled and forced on all 21 tenant-scoped tables. **`FORCE` does not apply to superusers.** PGlite connects as `postgres`, which has `BYPASSRLS`, so a query issued outside `withTenant()` sees every tenant's rows.
+Row-Level Security is enabled and forced on all 22 tenant-scoped tables. **`FORCE` does not apply to superusers.** PGlite connects as `postgres`, which has `BYPASSRLS`, so a query issued outside `withTenant()` sees every tenant's rows.
 
 This is verified, not theoretical — `tests/integration/rls.checks.ts` contains a **negative control** that asserts the superuser *does* see everything. If that assertion ever fails, the role wiring has regressed and every isolation assertion above it is meaningless.
 
@@ -84,7 +87,7 @@ So canonical rules, token normalisation, distinctive-token matching and typo tol
 ```
 src/
   db/
-    schema/        22 tables across 6 domain modules, every one tenant-scoped
+    schema/        23 tables across 6 domain modules; every one but tenant is tenant-scoped
     migrations/    generated SQL. The security layer is deliberately NOT generated —
                    drizzle-kit cannot model roles or RLS, so keeping them separate
                    means regenerating a migration can never silently drop isolation.
@@ -95,17 +98,24 @@ src/
     resolve/       entity resolution: normalise, distinctive-token match, canonical rules
     validation/    numeric outlier gate
     csv.ts         RFC-4180 reader (quoted fields, embedded commas and newlines)
+    gates/         pure rule modules; crm-sync.ts holds every HubSpot sync rule
   connectors/
     epa-rmp/       ported from phase1/connectors/epa_rmp.py, parity-tested
+    hubspot/       HubSpot CRM v3 client; refuses any write outside its allowlist
+  services/
+    crm-sync.ts    preview → confirm, conflict hold, audit
 scripts/
   migrate-prod.ts        production migration entrypoint (privileged role)
   verify-integration.ts  runs the RLS assertions without a test framework
+  crm-sync.ts            the HubSpot sync button: setup, preview, confirm
 tests/
   unit/                  28 tests — resolution, matching, rounding, outlier gate
   integration/
     harness.ts           builds a migrated two-tenant PGlite instance
     rls.checks.ts        19 runner-agnostic assertions incl. the negative control
     rls.test.ts          vitest wrapper
+    crm-sync.test.ts     HubSpot sync end to end: preview, confirm, conflicts, refusals, audit
+    mock-hubspot.ts      strict stand-in for the HubSpot CRM v3 endpoints the client uses
     connector-parity.test.ts   21 tests diffing the TS port against the Python CSV
   fixtures/
     rmp-facilities.json          1,382 real facilities from the live EPA pull
@@ -150,6 +160,36 @@ as the replay tripwire), so the `session` table grows until something sweeps it.
 Wire it to a daily job when the runtime lands; until then a pilot-scale
 deployment is fine, and the table is indexed so growth costs storage rather than
 request latency.
+
+## HubSpot sync
+
+Change request 2 in `../BRIEF-LEDGER.md`: *"Make it separate from HubSpot, but sync the exact things we want with a button."*
+
+| Rule | Where it is enforced |
+|---|---|
+| Only six agreed fields, all `coldpath_*` properties the engine owns | `SYNC_SCOPE` in `src/lib/gates/crm-sync.ts`; the HubSpot client is built with that allowlist and refuses anything else **before sending** |
+| Only approved accounts (`published`, `working`); never customers; one HubSpot link per account | `ineligibility()` and `planSync()`; every skip carries a reason |
+| A person's edit in HubSpot is a conflict, held unless explicitly overridden | `crm_sync_value` records what the engine last wrote; `planSync()` compares |
+| The engine never clears a field | An empty engine value produces no row |
+| What was previewed is what gets written | `confirmCrmSync` recomputes the plan; a different `planHash` is refused and audited |
+| A person presses the button | `crm.sync` permission: admin and marketing only. Refusals are audited |
+| Every press is recorded | `crm.sync` entries in the append-only `audit_log` |
+| Top signal leaves the engine only with a confidence-3 source | `loadEngineSide()` in `src/services/crm-sync.ts` |
+
+Run it (needs `HUBSPOT_TOKEN`, a HubSpot private-app token, and `DATABASE_URL` as the **application** role):
+
+```bash
+npm run build
+npm run crm-sync -- setup                                        # once: creates the coldpath property group and six properties
+npm run crm-sync -- preview --tenant <uuid> --user <email>       # dry run: prints the diff and a plan hash
+npm run crm-sync -- confirm --tenant <uuid> --user <email> --plan <hash> [--override <crmId:property>]
+```
+
+Accounts are linked to HubSpot companies through `account.crm_id`, set on CSV import. The sync never guesses a link.
+
+**Tested against a HubSpot API stand-in, not a live portal.** `tests/integration/mock-hubspot.ts` implements the v3 endpoints the client uses, with HubSpot's strictness: bearer auth, 207 multi-status for unknown ids, whole-batch 400 for an undefined property or a value of the wrong type, and 429 with `Retry-After`. The migration and the command line were also run end to end on Postgres 16 against that stand-in served over HTTP. Pointing it at a real portal needs only the token.
+
+The route table reserves `POST /api/crm-sync/preview` and `POST /api/crm-sync/confirm` under `crm.sync` for the HTTP adapter (M4).
 
 ## What is deliberately not here yet
 
