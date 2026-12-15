@@ -27,6 +27,7 @@ import { createHubSpotClient } from '../src/connectors/hubspot/client.js';
 import { PROPERTY_GROUP, SYNC_PROPERTIES, SYNC_SCOPE, type SyncPlan } from '../src/lib/gates/crm-sync.js';
 import type { RequestContext, Role } from '../src/lib/auth/types.js';
 import { StalePreviewError, confirmCrmSync, previewCrmSync } from '../src/services/crm-sync.js';
+import { formatPlan } from './crm-sync-format.js';
 
 const out = (s = ''): void => { process.stdout.write(`${s}\n`); };
 
@@ -51,14 +52,7 @@ const one = (opt: Map<string, string[]>, k: string): string => {
 };
 
 function printPlan(plan: SyncPlan): void {
-  if (plan.rows.length === 0) out('No changes. HubSpot already matches every agreed field on every eligible company.');
-  for (const r of plan.rows) {
-    const note = r.kind === 'conflict' ? `CONFLICT, held unless you pass --override ${r.key}` : r.kind;
-    out(`  ${r.name} [${r.crmId}]  ${r.property}: "${r.from}" -> "${r.to}"  (${note})`);
-  }
-  if (plan.skipped.length > 0) out('\nSkipped:');
-  for (const s of plan.skipped) out(`  ${s.name}: ${s.detail}`);
-  out(`\nplan ${plan.planHash}`);
+  for (const line of formatPlan(plan)) out(line);
 }
 
 async function contextFor(db: Db, tenantId: string, email: string): Promise<RequestContext> {

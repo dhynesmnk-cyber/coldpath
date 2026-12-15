@@ -19,7 +19,8 @@
     "test:lowmem": "COLDPATH_LOW_MEMORY=1 NODE_OPTIONS=--max-old-space-size=192 vitest run",
     "verify:integration": "npm run build && node --max-old-space-size=384 dist/scripts/verify-integration.js",
     "verify:postgres": "npm run build && node dist/scripts/verify-postgres.js",
-    "crm-sync": "node dist/scripts/crm-sync.js"
+    "crm-sync": "node dist/scripts/crm-sync.js",
+    "crm-sync:local": "npm run build && node --max-old-space-size=384 dist/scripts/crm-sync-local.js"
   },
   "dependencies": {
     "drizzle-orm": "0.45.2",

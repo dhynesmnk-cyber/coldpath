@@ -6,7 +6,7 @@ Production codebase. See `../PRODUCT-PLAN.md` for architecture and milestones; t
 
 **M1:** Foundations, schema, tenancy and RLS (M0), plus the identity layer: OIDC client, session management, RBAC middleware, identity lifecycle and the AUTH-SPEC §12 acceptance suite. What M1 still needs from Ndustrial: an IdP choice and OIDC client registration (§13 of AUTH-SPEC), then live sign-on against it.
 
-Verification at this commit: typecheck clean, lint clean, 174 vitest tests, and 45/45 plain-node integration checks — run twice, against PGlite **and** against a real Postgres 16 server. The Python reference is verified to reproduce the committed CSVs byte-for-byte (see "Parity is two legs" below).
+Verification at this commit: typecheck clean, lint clean, 178 vitest tests, and 45/45 plain-node integration checks — run twice, against PGlite **and** against a real Postgres 16 server. The Python reference is verified to reproduce the committed CSVs byte-for-byte (see "Parity is two legs" below).
 
 ---
 
@@ -34,6 +34,7 @@ Requires Node 20.11+. No database server needed for local development — tests 
 | `python3 ../phase1/connectors/regen_reference.py --check` | Verify the reference CSVs still reproduce from the Python |
 | `npm run db:generate` | Generate a migration from schema changes |
 | `npm run crm-sync -- setup \| preview \| confirm` | The HubSpot sync button, from the command line (see "HubSpot sync") |
+| `npm run crm-sync:local [-- --serve] [-- --pause]` | The sync end to end against a local HubSpot mock: no token, no database server |
 
 ## Memory
 
@@ -108,6 +109,8 @@ scripts/
   migrate-prod.ts        production migration entrypoint (privileged role)
   verify-integration.ts  runs the RLS assertions without a test framework
   crm-sync.ts            the HubSpot sync button: setup, preview, confirm
+  crm-sync-local.ts      the same sync, run against a local HubSpot mock and an in-memory Postgres
+  crm-sync-format.ts     the preview as text, shared by both
 tests/
   unit/                  28 tests — resolution, matching, rounding, outlier gate
   integration/
@@ -116,6 +119,8 @@ tests/
     rls.test.ts          vitest wrapper
     crm-sync.test.ts     HubSpot sync end to end: preview, confirm, conflicts, refusals, audit
     mock-hubspot.ts      strict stand-in for the HubSpot CRM v3 endpoints the client uses
+    mock-hubspot-server.ts   serves the stand-in over HTTP on 127.0.0.1, with a page to watch and edit fields
+    crm-sync-seed.ts     the sync scenario, shared by the test and the local run
     connector-parity.test.ts   21 tests diffing the TS port against the Python CSV
   fixtures/
     rmp-facilities.json          1,382 real facilities from the live EPA pull
@@ -188,6 +193,18 @@ npm run crm-sync -- confirm --tenant <uuid> --user <email> --plan <hash> [--over
 Accounts are linked to HubSpot companies through `account.crm_id`, set on CSV import. The sync never guesses a link.
 
 **Tested against a HubSpot API stand-in, not a live portal.** `tests/integration/mock-hubspot.ts` implements the v3 endpoints the client uses, with HubSpot's strictness: bearer auth, 207 multi-status for unknown ids, whole-batch 400 for an undefined property or a value of the wrong type, and 429 with `Retry-After`. The migration and the command line were also run end to end on Postgres 16 against that stand-in served over HTTP. Pointing it at a real portal needs only the token.
+
+### Run it locally, against a HubSpot mock
+
+```bash
+npm run crm-sync:local                 # the walkthrough, about five seconds
+npm run crm-sync:local -- --serve      # then keep the mock open and press Sync again at a prompt
+npm run crm-sync:local -- --pause      # wait for Enter between steps, for recording
+```
+
+No HubSpot account, token or database server is needed. It runs the integration test's scenario (`tests/integration/crm-sync-seed.ts`) on an in-memory Postgres with row-level security forced on. The real sync service and HubSpot client make real HTTP requests to the mock at `http://127.0.0.1:8099`. The run shows a rep refused, a preview that writes nothing, a confirm, a person's edit in HubSpot held as a conflict while the engine's own change goes through, a stale confirm refused, and the audit log.
+
+With `--serve`, open `http://127.0.0.1:8099` to see the companies and their fields. Edit a field there as the person in HubSpot, then at the `sync>` prompt type `preview`, `confirm`, `confirm --override 101:coldpath_priority`, `audit` or `quit`. The mock listens on loopback only and is clearly labelled as not HubSpot; nothing leaves the machine.
 
 The route table reserves `POST /api/crm-sync/preview` and `POST /api/crm-sync/confirm` under `crm.sync` for the HTTP adapter (M4).
 

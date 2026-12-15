@@ -29,13 +29,13 @@ Verified at this commit:
 ```
 typecheck   clean (strict, noUncheckedIndexedAccess)
 lint        clean (incl. layer-boundary rules)
-tests       174 passing
+tests       178 passing
 integration 45/45 checks, run on PGlite AND on real Postgres 16
 ```
 
 Reproduce with `cd app && npm ci && npm run verify && npm test`.
 
-**HubSpot sync built** (change request 2 in [`BRIEF-LEDGER.md`](BRIEF-LEDGER.md)): preview, then confirm; only six agreed `coldpath_*` fields; a person's edits in HubSpot are held as conflicts; every press audited. Tested against a HubSpot API stand-in; it goes live when a HubSpot private-app token is supplied.
+**HubSpot sync built** (change request 2 in [`BRIEF-LEDGER.md`](BRIEF-LEDGER.md)): preview, then confirm; only six agreed `coldpath_*` fields; a person's edits in HubSpot are held as conflicts; every press audited. Tested against a HubSpot API stand-in, and runnable end to end on your own machine against a local HubSpot mock with one command, no token or database needed: `cd app && npm ci && npm run crm-sync:local`. It goes live when a HubSpot private-app token is supplied.
 
 **Not built yet:** HTTP server, UI, LLM calls. Those are M2, M4 and M6. The identity layer is deliberately framework-agnostic so the Phase-2 HTTP adapter owns no decision logic — see `app/README.md`, "What is deliberately not here yet".
 

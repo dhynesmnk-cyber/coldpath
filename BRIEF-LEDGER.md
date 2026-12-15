@@ -85,17 +85,20 @@ References: [`phase1/INGESTION-GATES.md`](phase1/INGESTION-GATES.md) §3 · [`ph
 - People, contacts and level 1–2 claims never sync.
 - Ownership and lifecycle stay HubSpot's. The sync never deletes a record.
 
-**Tests.** 37 tests in the app:
+**Tests.** 41 tests in the app:
 - the sync rules: eligibility, new vs update vs conflict, never clearing a field, the plan hash;
 - the HubSpot client refusing an out-of-scope property before it sends anything, honouring rate limits, and surfacing HubSpot validation errors;
-- preview → confirm on a migrated database with tenant isolation on, covering permission refusals, stale previews, held and overridden conflicts, and the audit trail.
+- preview → confirm on a migrated database with tenant isolation on, covering permission refusals, stale previews, held and overridden conflicts, and the audit trail;
+- the local HubSpot mock: the real client over real HTTP, with the stand-in's rules intact on the wire.
 
 Breaking the conflict hold or the scope check fails the suite; both were tried. The production migration and the command-line button were also run end to end on real Postgres 16, as the restricted application role, against the HubSpot API stand-in served over HTTP.
+
+**Run it locally.** `cd app && npm ci && npm run crm-sync:local` runs the tested scenario in about five seconds, with no HubSpot account, token or database server. It uses an in-memory Postgres with row-level security on, and a local HubSpot mock on 127.0.0.1. The run shows a rep refused, a preview that writes nothing, a confirm, a person's edit in HubSpot held as a conflict, a stale confirm refused, and the audit log. Add `-- --serve` to keep the mock open in a browser: edit a field there as the person in HubSpot, then press Sync again at a `sync>` prompt.
 
 | Where | Status |
 |---|---|
 | Prototype: HubSpot Sync screen, same rules, mock HubSpot records, nothing leaves the page | **LIVE** |
-| Production app: sync service, HubSpot client, and the button (command line until the UI exists) | **BUILT**, tested against a HubSpot API stand-in |
+| Production app: sync service, HubSpot client, and the button (command line until the UI exists) | **BUILT**, tested against a HubSpot API stand-in; runs locally against a HubSpot mock (`npm run crm-sync:local`) |
 | Live HubSpot connection | **NEEDS TOKEN**: goes live when a HubSpot private-app token is added. No credential is held today |
 
 How it runs: [`app/README.md`](app/README.md), "HubSpot sync".
