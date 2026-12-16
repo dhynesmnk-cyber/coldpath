@@ -36,6 +36,9 @@ const MATRIX: Record<Permission, readonly Role[]> = {
   'role.grant':            ['admin'],
   'audit.read':            ['admin'],
   'customer_list.manage':  ['admin', 'marketing'],
+  // Change request 2 (BRIEF-LEDGER.md): a person presses the button. Marketing
+  // owns the agreed field list; reps and sales leads see the result in HubSpot.
+  'crm.sync':              ['admin', 'marketing'],
 };
 
 /** Effective permission is the union of granted roles. */

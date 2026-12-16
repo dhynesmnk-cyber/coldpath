@@ -10,6 +10,7 @@
 | 2 | Who builds it? | **I build it here** | A real, runnable repository — not documents. See §9 for exactly what can and cannot be verified in this environment. |
 | 3 | Where does it run? | **Cloud-agnostic, Docker primary, managed path available** | Container-first, no vendor-specific services in core code. Postgres is the only stateful dependency. Deployment stays a late decision. |
 | 4 | CRM? | **HubSpot, CSV only — no connection until Phase 2 (if then)** | CSV is a first-class connector, not a stopgap. Field mapping is HubSpot-shaped so a future connector drops in without remapping. Adapter interface either way. |
+| 4a | *Amended by change request 2* | **"Separate from HubSpot, but sync the exact things we want with a button"** | Import stays CSV. One human-confirmed sync writes six agreed `coldpath_*` company properties, previewed first, conflicts held, every press audited. See [`BRIEF-LEDGER.md`](BRIEF-LEDGER.md). |
 | 5 | Model provider? | **Provider-agnostic, default Anthropic Claude** | One `LLMProvider` interface, provider chosen by environment config. Structured output enforced by Zod schemas at the boundary, not by prompt pleading. |
 
 ---

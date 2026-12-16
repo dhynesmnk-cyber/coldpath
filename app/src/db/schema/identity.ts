@@ -79,6 +79,7 @@ export const auditAction = pgEnum('audit_action', [
   'capture.create', 'document.ingest', 'crm.ingest',
   'deliverable.create', 'deliverable.edit', 'deliverable.approve', 'deliverable.publish',
   'account.resolve', 'account.suppress', 'review.resolve', 'role.grant', 'role.revoke',
+  'crm.sync',
 ]);
 
 export const auditOutcome = pgEnum('audit_outcome', ['allow', 'deny', 'error']);

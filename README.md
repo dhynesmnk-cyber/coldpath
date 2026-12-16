@@ -2,7 +2,7 @@
 
 **Account intelligence engine for the cold chain.**
 
-COLDPATH turns public regulatory data into a researched, gated, attributable prospect list. Any US facility holding more than 10,000 lb of anhydrous ammonia must file a Risk Management Plan with the EPA, and those filings are public — which makes the registry a near-complete map of the cold-chain market. The current pull resolves **1,382 facilities into 125 accounts across 774 sites in 43 states**.
+COLDPATH turns public regulatory data into a researched, gated, attributable prospect list. Any US facility holding more than 10,000 lb of anhydrous ammonia must file a Risk Management Plan with the EPA, and those filings are public — which makes the registry a near-complete map of the cold-chain market. The current pull resolves **1,382 facilities into 126 accounts across 779 sites in 43 states**. That is the registry census, customers included. The browser demo embeds an earlier connector snapshot (117 accounts / 755 sites); the difference is the 14–15 September data fixes, each one a regression test ([`BRIEF-LEDGER.md`](BRIEF-LEDGER.md)).
 
 The hard part is not fetching the data. It is deciding what may be trusted, what must be reviewed by a person, and what must never reach outbound — and proving those decisions in code rather than describing them in a document.
 
@@ -12,6 +12,7 @@ The hard part is not fetching the data. It is deciding what may be trusted, what
 
 | If you want to… | Read |
 |---|---|
+| See what was agreed, what was asked for later, and which rules did not move | **[`BRIEF-LEDGER.md`](BRIEF-LEDGER.md)**: the brief and every change request |
 | Run the code, see the tests pass | **[`app/README.md`](app/README.md)** — the operational guide |
 | Understand the architecture and milestones | [`PRODUCT-PLAN.md`](PRODUCT-PLAN.md) |
 | Understand the data rules | [`phase1/INGESTION-GATES.md`](phase1/INGESTION-GATES.md) — 49 gates across 5 ingestion paths |
@@ -28,11 +29,13 @@ Verified at this commit:
 ```
 typecheck   clean (strict, noUncheckedIndexedAccess)
 lint        clean (incl. layer-boundary rules)
-tests       128 passing
-integration 43/43 checks, run on PGlite AND on real Postgres 16
+tests       178 passing
+integration 45/45 checks, run on PGlite AND on real Postgres 16
 ```
 
 Reproduce with `cd app && npm ci && npm run verify && npm test`.
+
+**HubSpot sync built** (change request 2 in [`BRIEF-LEDGER.md`](BRIEF-LEDGER.md)): preview, then confirm; only six agreed `coldpath_*` fields; a person's edits in HubSpot are held as conflicts; every press audited. Tested against a HubSpot API stand-in, and runnable end to end on your own machine against a local HubSpot mock with one command, no token or database needed: `cd app && npm ci && npm run crm-sync:local`. It goes live when a HubSpot private-app token is supplied.
 
 **Not built yet:** HTTP server, UI, LLM calls. Those are M2, M4 and M6. The identity layer is deliberately framework-agnostic so the Phase-2 HTTP adapter owns no decision logic — see `app/README.md`, "What is deliberately not here yet".
 
@@ -42,7 +45,7 @@ Reproduce with `cd app && npm ci && npm run verify && npm test`.
 
 Four choices shape everything else. Each exists because a test or a measured failure forced the question — the reasoning is in the linked docs, not just the code.
 
-1. **Tenancy isolation depends on the database role, not on the query.** RLS is enabled *and forced* on all 21 tenant-scoped tables, and the app connects as a non-superuser that owns no tables. `FORCE ROW LEVEL SECURITY` does not apply to superusers, so pointing the app at the wrong role would disable isolation with no error and no failing query. There is a negative-control test asserting a superuser *does* see everything — if it ever fails, every isolation assertion above it is meaningless. (`app/src/db/rls.ts`)
+1. **Tenancy isolation depends on the database role, not on the query.** RLS is enabled *and forced* on all 22 tenant-scoped tables, and the app connects as a non-superuser that owns no tables. `FORCE ROW LEVEL SECURITY` does not apply to superusers, so pointing the app at the wrong role would disable isolation with no error and no failing query. There is a negative-control test asserting a superuser *does* see everything — if it ever fails, every isolation assertion above it is meaningless. (`app/src/db/rls.ts`)
 
 2. **Entity resolution stays in application code.** It is the highest-risk logic in the system: it is what stops an existing customer being emailed, and what stops a real prospect being silently suppressed. `pg_trgm` is unavailable in PGlite and varies across managed Postgres, so matching lives in TypeScript and behaves identically in dev, test and production. (`app/src/lib/resolve/`)
 

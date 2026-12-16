@@ -381,9 +381,9 @@ tbody tr.sel td:first-child{box-shadow:inset 2px 0 0 var(--cyan)}
       <div class="top-sp"></div>
       <span class="pill live"><span class="dot"></span>Engine live</span>
       <span class="pill" id="clock">—</span>
-      <span class="pill" id="btn-cost" title="Running cost this month">${ic('calc')}<span id="cost-mtd">—</span></span>
+      <span class="pill" id="btn-cost" title="Running cost this month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/></svg><span id="cost-mtd">—</span></span>
       <button class="btn btn-s" id="btn-theme" title="Toggle light / dark">${ic('eye')}</button>
-      <button class="btn btn-s btn-p" id="btn-tour">${ic('play')}Take the tour</button>
+      <button class="btn btn-s btn-p" id="btn-tour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l14 9-14 9V3z"/></svg>Take the tour</button>
       <button class="btn btn-s" id="btn-run"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 11-2.6-6.4"/><path d="M21 3v6h-6"/></svg>Run refresh</button>
     </div>
     <div id="view"></div>
@@ -470,7 +470,7 @@ const ICP={
   ],
   exclude:['Existing Ndustrial customer','No refrigeration load','Single-site operators','Revenue < $50M'],
   sources:[
-    {n:'CRM (Salesforce)',d:'Dedupe + whitespace against existing accounts',s:'active',c:'Primary'},
+    {n:'CRM (HubSpot)',d:'CSV export in: dedupe, customer suppression, whitespace. No live connection; the only way back is the scoped Sync button',s:'active',c:'Primary'},
     {n:'Apollo / Clay',d:'Firmographics, technographics, contact discovery, job-change alerts',s:'active',c:'Enrichment'},
     {n:'EPA RMP Registry',d:'Risk Management Plans — facilities with >10,000 lb anhydrous ammonia charges. Public. Enumerates nearly every significant industrial refrigeration site in the US with location, charge size and incident history.',s:'active',c:'Cold-chain specific',hi:true},
     {n:'EPA ECHO / Enforcement',d:'Clean Air Act compliance history, leak-rate violations, settlement events',s:'active',c:'Trigger'},
@@ -1803,7 +1803,7 @@ function render(){
   const items=isRep()?REP_NAV:NAV;
   const nav=document.getElementById('nav');
   nav.innerHTML=items.map(i=>i.g?`<div class="nav-grp">${i.g}</div>`:
-   `<button class="nav-i ${S.view===i.id?'on':''}" data-go="${i.id}">${ic(i.ic)}<span>${i.n}</span>${i.b?`<span class="nav-badge">${i.b()}</span>`:''}</button>`).join('');
+   `<button class="nav-i ${S.view===i.id?'on':''}" data-go="${i.id}">${ic(i.ic)}<span>${i.n}</span>${i.b&&i.b()!=null?`<span class="nav-badge">${i.b()}</span>`:''}</button>`).join('');
   nav.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
   paintWho();
   const tb=document.getElementById('btn-tour'),rb=document.getElementById('btn-run'),sb=document.getElementById('btn-cost');
@@ -1816,6 +1816,7 @@ function render(){
   V.appendChild(R(V));
   document.getElementById('crumb').innerHTML=crumb();
   bindROI(V); paintCost();
+  V.querySelectorAll('[data-go-brief]').forEach(a=>a.onclick=e=>{e.preventDefault();go('brief')});
   V.classList.remove('fade');void V.offsetWidth;V.classList.add('fade');
 }
 function crumb(){
@@ -1968,7 +1969,7 @@ function vList(){
       <td class="mono xs" style="color:${r.ac>8?'var(--red)':r.ac>0?'var(--amber)':'var(--txt3)'}">${r.ac}</td>
       <td><span class="score ${r.ic>=85?'s-hi':r.ic>=60?'s-md':'s-lo'}">${r.ic}</span></td></tr>`).join('')}
      </tbody></table></div>
-     <p class="xs dim mt" style="margin-top:8px">Full list: <span class="mono">phase1/data/coldchain_rmp_accounts.csv</span> (${RMP.stats.accounts} accounts) and <span class="mono">coldchain_rmp_sites.csv</span> (${fmtn(RMP.stats.sites)} sites).</p>
+     <p class="xs dim mt" style="margin-top:8px"><strong>Registry census</strong>: every resolved company, customers included. This panel embeds the connector snapshot the demo was built on (${RMP.stats.accounts} accounts, ${fmtn(RMP.stats.sites)} sites). The committed <span class="mono">phase1/data/coldchain_rmp_accounts.csv</span> and <span class="mono">coldchain_rmp_sites.csv</span> now hold 126 accounts and 779 sites, after the 14–15 September data fixes. Each fix is a regression test; see <a href="#" data-go-brief style="color:var(--cyan)">Brief &amp; Changes</a>. Whitespace is a different number: it needs a CRM export to reconcile against.</p>
     </div>
     <div>
      <div class="card mb" style="background:var(--panel2)"><div class="card-b">
@@ -2406,7 +2407,7 @@ function vEngine(){
  <text x="556" y="20" fill="#647689">03 · JUDGEMENT</text>
  <text x="806" y="20" fill="#647689">04 · PRODUCE &amp; DISTRIBUTE</text>
  </g>
- ${[['CRM · Salesforce / HubSpot','dedupe · whitespace · ownership','#2A5C66'],
+ ${[['CRM · HubSpot (CSV)','dedupe · whitespace · ownership','#2A5C66'],
     ['Enrichment · Apollo / Clay','firmographics · contacts · job change','#2A5C66'],
     ['SEC EDGAR','10-K · 10-Q · 8-K · capex · segments','#2A5C66'],
     ['EPA RMP registry','ammonia charge &gt;10,000 lb · public','#3FD8E8'],
@@ -2511,7 +2512,7 @@ function vEngine(){
   <div class="card-b" style="padding:0"><table><thead><tr><th>Phase</th><th>Scope</th><th>Delivered</th><th>Effort</th><th>Gate to next phase</th></tr></thead><tbody>
   <tr><td><span class="tag t-green">0 · Done</span></td><td>Working prototype — three fully researched live accounts, 18 generated artefacts, and a tested EPA RMP connector that has already resolved 114 real accounts</td><td>This application</td><td>—</td><td>Ndustrial agrees the deliverable formats and the research depth</td></tr>
   <tr><td><span class="tag t-cyan">1 · Pilot</span><div class="mono xs" style="color:var(--cyan);margin-top:2px">$10,000 fixed</div></td><td>Single vertical (cold storage &amp; logistics). EPA RMP + EDGAR + company web + news ingestion, confidence model, review gate, <strong>3 deliverable types</strong>, CSV/PDF export. <strong>10 accounts.</strong></td><td><strong>Days 1–10</strong></td><td>1 engineer, full-time</td><td>10 briefs published and actually used by reps on live opportunities</td></tr>
-  <tr><td><span class="tag t-amber">2 · Scale</span><div class="mono xs dim" style="margin-top:2px">~$120–160k</div></td><td>All three verticals, 100+ accounts. Live CRM two-way sync, Apollo/Clay enrichment, all 9 deliverable types, staleness engine, rep feedback loop.</td><td>6–8 weeks</td><td>2 engineers + 1 marketer</td><td>Measured reduction in brief turnaround and marketing hours consumed</td></tr>
+  <tr><td><span class="tag t-amber">2 · Scale</span><div class="mono xs dim" style="margin-top:2px">~$120–160k</div></td><td>All three verticals, 100+ accounts. Scoped, button-triggered HubSpot sync (agreed fields only), Apollo/Clay enrichment, all 9 deliverable types, staleness engine, rep feedback loop.</td><td>6–8 weeks</td><td>2 engineers + 1 marketer</td><td>Measured reduction in brief turnaround and marketing hours consumed</td></tr>
   <tr><td><span class="tag t-violet">3 · Learn</span></td><td>Signal weighting against win/loss outcomes. Predictive buying-window scoring. Automated campaign seeding from account insight. Full US RMP registry (18,131 facilities) + Title V permits.</td><td>8+ weeks</td><td>2 engineers + data</td><td>Forecast contribution attributable to engine-sourced opportunities</td></tr>
   </tbody></table></div></div>
 
@@ -2520,7 +2521,7 @@ function vEngine(){
    <p><strong>Front end.</strong> Single-page application. Marketing view (this) and rep view (Library) are different surfaces over the same data. No training required for reps — they search and read.</p>
    <p class="mt"><strong>Back end.</strong> Source connectors on a nightly schedule, event-driven triggers for news and filings. Research records stored as structured JSON with source provenance on every field. LLM used for synthesis and drafting only — never for facts, which come from retrieved sources.</p>
    <p class="mt"><strong>Retrieval discipline.</strong> Every generation step is grounded in retrieved, cited source text. A claim that cannot be traced to a retrieved passage is dropped and recorded as a gap.</p>
-   <p class="mt"><strong>Integrations.</strong> Salesforce or HubSpot (two-way), Slack (alerts), email (digests), PDF/DOCX export. Read-only against CRM in phase 1 to avoid sync risk.</p>
+   <p class="mt"><strong>Integrations.</strong> HubSpot: CSV in, and out only through the scoped Sync button (agreed fields, pressed by a person, logged). Slack (alerts), email (digests), PDF/DOCX export. The engine holds no CRM write credential.</p>
    <p class="mt"><strong>Data handling.</strong> No prospect-confidential data is ever ingested. Everything in the prototype above is from public sources — which is precisely what makes unsolicited outreach legally and ethically safe.</p>
   </div></div>
   <div class="card"><div class="card-h">${ic('alert')}<span class="h3">Honest limitations</span></div><div class="card-b sm muted">
@@ -2828,7 +2829,7 @@ function autoMap(headers){
    ========================================================================== */
 const WIT={
 crm:{t:'Importing your CRM target list',
- what:'This is where the engine learns who you already work, who owns each account, and — most importantly — <b>who is already a customer</b>. You drop in a CSV exported from Salesforce or HubSpot. Nothing is sent anywhere; the file is parsed in your browser.',
+ what:'This is where the engine learns who you already work, who owns each account, and — most importantly — <b>who is already a customer</b>. You drop in a CSV exported from HubSpot, or from any CRM that exports CSV. Nothing is sent anywhere; the file is parsed in your browser.',
  why:'Everything else the engine does is enrichment on top of this list. Without it, the engine cannot tell a prospect from a flagship customer, and cannot tell you which accounts you are missing.',
  steps:[['C1','Detect the delimiter and encoding, and confirm against a sample before parsing anything.'],
         ['C2','Find the header row. CRM exports often carry title and summary rows above it.'],
@@ -2839,7 +2840,7 @@ crm:{t:'Importing your CRM target list',
         ['C6','Attach an owner, or route the account to a visible unassigned queue.'],
         ['C7','Reconcile against the EPA RMP registry to produce three lists: matched, CRM-only, and <b>whitespace</b>.'],
         ['C8','Flag accounts untouched for 12 months or more. Flagged, not deleted.']],
- never:['Write anything back to your CRM. There are no write credentials — this is structural, not a setting.',
+ never:['Write anything back to your CRM from this import. The import path holds no write credentials — this is structural, not a setting. The only way back is the HubSpot Sync button: a person presses it, and only the agreed fields move.',
         'Delete a suppressed row. Suppressed accounts are retained and listed so you can audit every suppression.',
         'Guess a column mapping. Unmapped columns are shown to you and left alone.',
         'Send the file anywhere. Parsing happens in your browser.'],
@@ -3035,7 +3036,7 @@ function crmRun(text,name){
 function vCrm(){
   const c=ING.crm;
   const root=h(`<div class="pg"><div style="flex:1"><div class="lbl">Ingest · path 1 of 4</div><div class="h1">CRM target list</div>
-   <div class="sub mt" style="margin-top:6px">Salesforce or HubSpot CSV export. Parsed in your browser — the file never leaves this page.</div></div>
+   <div class="sub mt" style="margin-top:6px">HubSpot CSV export (any CRM's CSV works). Parsed in your browser — the file never leaves this page.</div></div>
    <span class="pill"><span class="dot"></span>read-only · C9</span></div>
   ${wit('crm')}
   ${c?crmResults(c):crmDrop()}`);
@@ -3046,7 +3047,7 @@ function vCrm(){
    ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.style.borderColor='';dz.style.background=''}));
    dz.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{crmRun(String(r.result),f.name);render()};r.readAsText(f)});}
   const sb=root.querySelector('#crmsample');
-  if(sb)sb.onclick=()=>{crmRun(SAMPLE_CSV,'sample_salesforce_export.csv');render();toast('Sample export loaded — 15 rows, deliberate faults included')};
+  if(sb)sb.onclick=()=>{crmRun(SAMPLE_CSV,'sample_hubspot_export.csv');render();toast('Sample export loaded — 15 rows, deliberate faults included')};
   const rs=root.querySelector('#crmreset'); if(rs)rs.onclick=()=>{ING.crm=null;render()};
   root.querySelectorAll('[data-mapf]').forEach(sel=>{sel.onchange=()=>{
     const f=sel.dataset.mapf, v=sel.value===''?undefined:+sel.value;
@@ -3059,7 +3060,7 @@ function crmDrop(){
   <div id="drop" style="border:2px dashed var(--line2);border-radius:9px;padding:38px 20px;text-align:center;transition:.15s">
    <div style="margin-bottom:9px">${ic('down','')}</div>
    <div class="h3">Drop your CRM export here</div>
-   <p class="sm dim mt" style="margin-top:6px">CSV or TSV from Salesforce, HubSpot, or any spreadsheet. Header row auto-detected.</p>
+   <p class="sm dim mt" style="margin-top:6px">CSV or TSV from HubSpot, any other CRM, or a spreadsheet. Header row auto-detected.</p>
    <div class="flex mt" style="gap:8px;justify-content:center;margin-top:14px">
     <label class="btn btn-p" style="cursor:pointer">${ic('list')}Choose file<input type="file" id="crmfile" accept=".csv,.tsv,.txt,text/csv" style="display:none"></label>
     <button class="btn" id="crmsample">${ic('play')}Load a sample export instead</button></div>
@@ -3904,6 +3905,7 @@ function loginStage(stage,err){
     <div class="lg-pin">${[0,1,2,3].map(i=>`<input type="password" inputmode="numeric" maxlength="1" data-pin="${i}" autocomplete="off">`).join('')}</div>
     <div class="lg-err">${esc(LG_ERR)}</div>
     <button class="btn btn-p" id="lg-go" style="width:100%;justify-content:center">Continue</button>
+    <div class="lg-note" style="margin-bottom:8px"><b>Reviewing this demo?</b> Code <b>9876</b> opens everything. <b>5432</b> shows what a sales rep sees.</div>
     <div class="lg-note"><b>Prototype authentication.</b> The PIN is checked in your browser and the session is stored in this browser only. That is obfuscation, not security — both codes are visible in the page source. The production build authenticates server-side and issues a signed session token, which matters because the library holds prospect research and gated contact details.</div>`;
    const ins=[...el.querySelectorAll('[data-pin]')];
    ins.forEach((inp,i)=>{
@@ -4061,7 +4063,7 @@ function vCost(){
    <div class="card"><div class="card-h">${ic('shield')}<span class="h3">What costs nothing</span></div><div class="card-b">
     <p class="sm muted mb">Three of the highest-value sources are public and free, and they carry the largest share of the research burden:</p>
     <ul class="sm muted" style="margin-left:16px">
-     <li><strong>EPA RMP registry</strong> — 1,382 facilities, 117 accounts, 755 sites. CC BY-SA 4.0, attribution required, no fee.</li>
+     <li><strong>EPA RMP registry</strong> — 1,382 facilities, 117 accounts, 755 sites (registry census, demo snapshot). CC BY-SA 4.0, attribution required, no fee.</li>
      <li><strong>SEC EDGAR</strong> — every 10-K, 10-Q, 8-K and DEF 14A for public prospects. Free.</li>
      <li><strong>Company websites</strong> — leadership, sustainability and facility pages. Free.</li></ul>
     <p class="sm muted mt">Infrastructure is the largest fixed line at <strong>$${RATES.infra.u}/month</strong>, prorated to <strong>$${t.infraProrated.toFixed(2)}</strong> so far this month. It does not scale with accounts.</p>
@@ -4101,21 +4103,315 @@ function vCost(){
 })();
 
 /* ==========================================================================
+   BRIEF & CHANGES — the record of the working relationship
+   What was agreed, what was asked for later, what shipped, which tests were
+   added, and which rules were not allowed to move. Every status tag on this
+   page says where the thing actually runs: the browser prototype, the
+   production app in app/, or a plan document. Nothing is tagged LIVE that
+   is not.
+   ========================================================================== */
+const BRIEF={
+ agreed:'Agreed with Ndustrial\'s Head of Product Marketing',
+ problem:'One marketer, six reps, 180 target accounts. Keeping those accounts researched takes about 2,160 hours a year, and the marketer has about 720. So two accounts in three are worked blind or from an old brief.',
+ ask:'Build an engine that finds the target accounts in public data, researches each one, and drafts the briefs and outreach that sales and marketing use. Every claim must trace to a source. A person approves everything before anyone uses it. The pilot passes when 10 briefs are published and reps have used them on live opportunities, not when the software runs.',
+ decisions:[
+  ['Internal tool now, product later','Single tenant today; tenant_id and row-level security on every table from day one'],
+  ['HubSpot, CSV only','No live CRM connection. Field mapping is HubSpot-shaped so a connector can drop in later'],
+  ['Any model provider, Claude by default','One provider interface; structured output enforced by schema at the boundary'],
+  ['Runs anywhere Docker runs','Postgres is the only stateful dependency'],
+ ],
+ standards:[
+  ['Nothing enters without provenance','G0 — who supplied it, when, from where, under what licence. No provenance, no storage.'],
+  ['Nothing is silently dropped','Every refusal, deferral and conflict lands in a review queue a person can see.'],
+  ['Confidence is earned','G7 — only level 3 (regulator, filing, company source) may reach a prospect. Level 2 stays internal; level 1 is published as a gap.'],
+  ['A person approves before use','G9 — anything pending review is excluded from generation. The engine drafts; a person publishes.'],
+  ['The engine never writes to the CRM','No write credential on any ingestion path. Structural, not a setting.'],
+ ],
+};
+const CHANGES=[
+ {n:1,ask:'Add our history of BD reports from other consultants.',
+  title:'New source, same evidence rules, lower trust tier',
+  decision:'Consultant reports are useful and unverifiable, so they get the same evidence rules as everything else plus a lower trust ceiling. They enter through the BD-reports path and pass all ten universal gates first.',
+  shipped:['A classifier runs first. Anything it cannot classify goes to a human sorting queue rather than being guessed (R2).',
+           'Every document is dated. Anything older than 12 months becomes historical context, cited "as of <date>" wherever it appears (R3, R4).',
+           'Confidence is capped at level 2, however authoritative the report sounds (R5).',
+           'Where a report disagrees with current research, both are kept with their dates. Neither wins automatically (R6).',
+           'Activity records are indexed, so the engine never recommends a play that was already tried and rejected (R9).'],
+  held:['A consultant\'s claim can never become a level-3 fact on its own. The only route to level 3 is an independent external source.',
+        'Level 2 never reaches outbound. A consultant\'s or a rep\'s interpretation never reaches a prospect.',
+        'Style mining (house voice) runs on a separate track that creates no facts at all (R7).'],
+  tests:'10 path-specific gates (R1–R10) on top of G0–G9; acceptance tests in INGESTION-GATES.md §9.',
+  where:[['Prototype','LIVE','t-green','Ingest → BD Reports runs the gates in your browser'],
+         ['Production app','PLANNED','t-gray','Milestone M2 (document-upload connector)']],
+  go:'bd',goN:'Open BD Reports',
+  refs:'phase1/INGESTION-GATES.md §3 · phase1/what-is-this/03-bd-reports-and-activity.md'},
+ {n:2,ask:'Make it separate from HubSpot, but sync the exact things we want with a button.',
+  title:'No agent writes to the CRM. A person presses a button; only the agreed fields move.',
+  decision:'Separation stays structural. Import is a CSV file and holds no write credential. The way back is one button, scoped to an agreed list of fields. It writes only to properties the engine owns (prefixed coldpath_), never to HubSpot\'s own fields. It always previews before it writes.',
+  shipped:['A field-level scope: the agreed fields are listed, and everything else is marked "never syncs".',
+           'A dry run first. Pressing the button shows the exact diff of what would change in HubSpot. Nothing moves until a person confirms.',
+           'A field a person edited in HubSpot since the last sync is flagged as a conflict and kept as they left it, unless the presser deliberately overrides it.',
+           'Only human-approved (published) accounts are eligible. In-review, researching and customer records are skipped with a reason.',
+           'Every press is logged: who, when, which records, which fields, the result. In the app this is the append-only audit table, where the database blocks edits and deletes; this demo shows the same idea as a hash chain.',
+           'If HubSpot or the engine changes between preview and confirm, the confirm is refused and nothing is written.'],
+  held:['The engine still holds no CRM credential on any ingestion path.',
+        'People, contacts and level 1–2 claims never sync.',
+        'Ownership and lifecycle stay HubSpot\'s. The sync never deletes a record.'],
+  tests:'41 tests in the app: the sync rules, the client refusing out-of-scope writes before sending, preview → confirm on a migrated database with tenant isolation on, and the local HubSpot mock over HTTP. Breaking the conflict hold or the scope check fails the suite.',
+  where:[['Prototype','LIVE','t-green','HubSpot Sync screen: same rules, mock HubSpot records, nothing leaves the page'],
+         ['Production app','BUILT','t-cyan','Sync service, HubSpot client and button (command line until the UI exists), verified on Postgres 16 against a HubSpot API stand-in. Runs end to end on a laptop against a local HubSpot mock: npm run crm-sync:local'],
+         ['Live HubSpot connection','NEEDS TOKEN','t-amber','Goes live when a HubSpot private-app token is added. No credential is held today']],
+  go:'sync',goN:'Open Sync Console',
+  refs:'app/src/services/crm-sync.ts · app/src/lib/gates/crm-sync.ts · app/src/connectors/hubspot/client.ts · PRODUCT-PLAN.md decision 4'},
+ {n:3,ask:'Can the same engine qualify a second sector?',
+  title:'One engine, a new connector and a scoring brief. Not a rebuild.',
+  decision:'Write the bar before writing any connector. A sector qualifies only if a public registry lists its sites and each site passes three tests: C1 meter scale, C2 price exposure, C3 shed buffer. Every buffer estimate must cite a source. Continuous processes (glass, steel, paper, kiln grinding) are refused outright at the gate rather than scored low.',
+  shipped:['Water and wastewater connector: 732 accounts across 1,196 sites, wired into Build List behind a Cold chain | Water toggle.',
+           'The water data runs through the same universal gates (G0–G9), the same review queue and the same customer-suppression rule.',
+           'The model-judgment sidecar (Jev) is held behind versioned rules and an eval drift gate. A prompt or rules change that moves more than 5 of 50 eval items quarantines every lift.'],
+  held:['Same gates, same review queue, same refusal to show a number it cannot source.',
+        'Status tags stay honest: cement, district energy and EV depots are a plan document, not a screen.'],
+  tests:'9 regression tests for the judgment rules (phase1/test_jev_rules.py); eval snapshot committed.',
+  where:[['Water connector','LIVE','t-green','phase1/connectors/water_rmp.py · demo Build List → Water'],
+         ['Cement · district energy · EV depots','PLANNED','t-gray','EXPANSION-PLAN.md, proposal for review']],
+  go:'list',goN:'Open Build List',goSet:()=>{S.vert='water'},
+  refs:'EXPANSION-PLAN.md §0 · JEVS-PLAN.md · phase1/connectors/water_rmp.py'},
+];
+/* Defects the gates caught. Dates and descriptions are from the commit history. */
+const DEFECTS=[
+ ['Sep','VersaCold Logistics','The name matcher read a real prospect as an existing customer (four characters from "Americold") and suppressed it from the list.','Distinctive-token matching','resolve.test.ts · connector-parity.test.ts'],
+ ['Sep','Neches Terminal','One marine terminal declared 89 million lb of ammonia, 78% of the raw total. Unvalidated, it ranked above Hormel and Cargill.','Numeric outlier gate: excluded from scoring and kept visible in the queue','connector-parity.test.ts'],
+ ['14 Sep','Sodus Cold Storage','"us cold storage" matched mid-word, so an independent prospect was absorbed into a customer account and suppressed. No error, nothing queued.','Canonical patterns anchored structurally, in both implementations','0c9ad99'],
+ ['14 Sep','Penske Logistics','The EPA operator field held the person who signed the filing. Individuals\' names became account names, and Penske went missing.','Person-name detection, with every substitution logged to the review queue','891389c'],
+ ['14 Sep','354 of 472 companies','The pilot filter dropped most resolved companies with no record, which made "nothing is discarded" untrue.','Floor lowered to 100,000 lb; the 50,000–100,000 lb band queued for review, not admitted','9ae4b19'],
+ ['15 Sep','SpartanNash · Save-A-Lot','Two spellings of one company split it into two single-site accounts, each below the filter, so both silently vanished.','Match key ignores separators; five genuine merges, nothing else collapsed','1c1a92d'],
+];
+function vBrief(){
+ const tagOf=(w)=>`<span class="tag ${w[2]}">${esc(w[1])}</span>`;
+ return h(`<div class="pg"><div style="flex:1"><div class="lbl">Start here</div><div class="h1">Brief &amp; changes</div>
+  <div class="sub mt" style="margin-top:6px;max-width:760px">Built to someone else's brief. This page is the record: what was agreed, what was asked for later, what shipped, and which rules were not allowed to move.</div></div>
+  <span class="pill">${ic('shield')}Status tags say where each thing runs</span></div>
+
+ <div class="card" id="brief-card"><div class="card-h">${ic('flag')}<span class="h3">The brief</span><span class="sp"></span><span class="lbl">${esc(BRIEF.agreed)}</span></div>
+  <div class="card-b"><div class="grid" style="grid-template-columns:1.25fr 1fr;gap:26px">
+   <div><p class="sm muted"><strong style="color:var(--txt)">The problem.</strong> ${esc(BRIEF.problem)}</p>
+    <p class="sm muted mt"><strong style="color:var(--txt)">The ask.</strong> ${esc(BRIEF.ask)}</p>
+    <div class="lbl mt2" style="margin-bottom:6px">Decisions locked at the start</div>
+    <table><tbody>${BRIEF.decisions.map(d=>`<tr><td class="sm nowrap"><strong>${esc(d[0])}</strong></td><td class="xs dim">${esc(d[1])}</td></tr>`).join('')}</tbody></table></div>
+   <div><div class="lbl" style="margin-bottom:6px">Standards that came with it</div>
+    ${BRIEF.standards.map(s=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="sm"><strong>${esc(s[0])}</strong></div><div class="xs dim" style="margin-top:2px">${esc(s[1])}</div></div>`).join('')}
+    <p class="xs dim mt">Each standard is enforced in code with a test, not described in a document. 178 tests pass, plus 45 integration checks run on both an embedded Postgres and real Postgres 16.</p></div>
+  </div></div></div>
+
+ <div class="flex mt2" style="gap:10px;margin-bottom:10px"><span class="h3">What was asked for later</span><span class="sp"></span>
+  <span class="xs dim">Each entry: their words → design decision → what shipped → what was not allowed to change</span></div>
+ ${CHANGES.map(c=>`<div class="card mb" style="margin-bottom:14px" id="chg-${c.n}">
+  <div class="card-h"><span class="tag t-cyan">Change ${c.n}</span><span class="h3" style="flex:1">${esc(c.title)}</span>
+   ${c.where.map(w=>`<span class="tag ${w[2]}">${esc(w[0])} · ${esc(w[1])}</span>`).join(' ')}</div>
+  <div class="card-b">
+   <div style="border-left:3px solid var(--cyan);padding:4px 0 4px 12px;margin-bottom:14px"><div class="lbl" style="margin-bottom:3px">${c.n===3?'My proposal, not a request':'The request, in their words'}</div>
+    <div style="font-size:15px;font-weight:600">“${esc(c.ask)}”</div></div>
+   <div class="grid" style="grid-template-columns:1fr 1.15fr 1fr;gap:22px">
+    <div><div class="lbl" style="margin-bottom:6px">Design decision</div><p class="sm muted">${esc(c.decision)}</p>
+     <div class="lbl mt2" style="margin-bottom:6px">Where it runs</div>
+     ${c.where.map(w=>`<div class="xs" style="padding:3px 0">${tagOf(w)} <strong>${esc(w[0])}</strong> <span class="dim">— ${esc(w[3])}</span></div>`).join('')}</div>
+    <div><div class="lbl" style="margin-bottom:6px">What shipped</div>
+     <ul class="sm muted" style="margin-left:16px">${c.shipped.map(x=>`<li style="margin-bottom:4px">${esc(x)}</li>`).join('')}</ul>
+     <p class="xs dim mt"><strong>Tests:</strong> ${esc(c.tests)}</p></div>
+    <div><div class="lbl" style="margin-bottom:6px;color:var(--amber)">Not allowed to change</div>
+     <ul class="sm muted" style="margin-left:16px">${c.held.map(x=>`<li style="margin-bottom:4px">${esc(x)}</li>`).join('')}</ul>
+     <div class="flex mt2" style="gap:8px"><button class="btn btn-s" data-brief-go="${c.n}">${ic('play')}${esc(c.goN)}</button></div>
+     <p class="xs dim mt" style="margin-top:8px">${esc(c.refs)}</p></div>
+   </div></div></div>`).join('')}
+
+ <div class="card mt2"><div class="card-h">${ic('alert')}<span class="h3">Defects the gates caught</span><span class="sp"></span><span class="lbl">each one is now a named regression test</span></div>
+   <div class="tscroll" style="max-height:none"><table><thead><tr><th>When</th><th>Case</th><th>What went wrong</th><th>Fix</th><th>Test / commit</th></tr></thead><tbody>
+   ${DEFECTS.map(d=>`<tr><td class="mono xs dim nowrap">${esc(d[0])}</td><td class="sm nowrap"><strong>${esc(d[1])}</strong></td><td class="xs muted">${esc(d[2])}</td><td class="xs muted">${esc(d[3])}</td><td class="mono xs dim">${esc(d[4])}</td></tr>`).join('')}
+   </tbody></table></div></div>
+  <div class="card mt2"><div class="card-h">${ic('db')}<span class="h3">Two numbers that are not the same</span></div><div class="card-b">
+   <div class="grid" style="grid-template-columns:1fr 1fr;gap:26px"><p class="sm muted"><strong style="color:var(--txt)">Registry census</strong> means every company resolved from the 1,382 EPA filings, customers included. This demo embeds the connector snapshot it was built on: <strong>${RMP.stats.accounts} accounts / ${fmtn(RMP.stats.sites)} sites</strong>. The committed CSVs now hold <strong>126 accounts / 779 sites</strong>. The difference is the 14–15 September fixes listed above.</p>
+   <p class="sm muted mt"><strong style="color:var(--txt)">Whitespace</strong> means registry accounts missing from the CRM. It only exists once a CRM export is reconciled against the census. The <strong>106</strong> on the CRM import screen comes from the sample file. A real export gives the real number.</p></div>
+   <div class="hr"></div>
+   <p class="xs dim">Shipped work lives in public code with tests. The plain-English "what is this?" explainers and the gate spec are written so the team can run it without the person who built it.</p>
+  </div></div>`);
+}
+function bindBrief(V){
+ V.querySelectorAll('[data-brief-go]').forEach(b=>b.onclick=()=>{
+  const c=CHANGES.find(x=>String(x.n)===b.dataset.briefGo);if(!c)return;
+  if(c.goSet)c.goSet();go(c.go);
+ });
+}
+
+/* ==========================================================================
+   SYNC CONSOLE — "separate from HubSpot, but sync exactly what we want"
+   Real logic, mock HubSpot records. Nothing leaves this page.
+   - Scope is a fixed, agreed list. It cannot be widened from this screen.
+   - Writes only to engine-owned properties (coldpath_*), never native fields.
+   - Dry run first; confirm second; every press appended to a hash-chained log.
+   - A value a person changed in HubSpot since the last sync is a conflict,
+     held by default.
+   ========================================================================== */
+const SYNC_LIVE=false; /* flip only when a real HubSpot connection exists */
+const SYNC_SCOPE=[
+ {k:'coldpath_fit_score',n:'Fit score',d:'ICP fit, 0–100',f:a=>a.fit},
+ {k:'coldpath_priority',n:'Priority',d:'P0 / P1 / P2',f:a=>a.priority},
+ {k:'coldpath_status',n:'Research status',d:'Published only — see eligibility',f:a=>a.status},
+ {k:'coldpath_last_researched',n:'Last researched',d:'Date of the approved research run',f:a=>a.lastResearch},
+ {k:'coldpath_brief_url',n:'Brief link',d:'Link to the approved brief in the Rep Library',f:a=>'coldpath/library/'+a.id},
+ {k:'coldpath_top_signal',n:'Top signal',d:'Headline of the top critical signal in the approved brief',f:a=>{const s=(a.signals||[]).find(x=>/critical/i.test(x.impact))||(a.signals||[])[0];return s?String(s.title||'').slice(0,90):''}},
+];
+const SYNC_NEVER=[
+ ['Contacts and named people','Personal data stays out of the CRM path (G2). Gap and level-2 people are never exported.'],
+ ['Owner, lifecycle and deal stage','HubSpot is the source of truth for these. The engine reads them; it never sets them.'],
+ ['Level 1–2 claims','Consultant reports, rep captures and inferences stay internal (G7).'],
+ ['Anything not yet approved','Pending-review research is excluded from sync as it is from generation (G9).'],
+ ['Native HubSpot properties','The sync writes only to coldpath_* properties it owns.'],
+ ['Deletes','The sync can set a value on an agreed property. It cannot delete a record or clear a field a person filled.'],
+];
+const HS_SEED=()=>({
+ kroger:{id:'HS-40211',name:'The Kroger Co.',owner:'D. Okafor',stage:'Opportunity',p:{
+  coldpath_fit_score:{v:91,by:'coldpath-sync',at:'2026-08-04'},
+  coldpath_priority:{v:'P1',by:'D. Okafor',at:'2026-09-08'},
+  coldpath_status:{v:'researching',by:'coldpath-sync',at:'2026-08-04'},
+  coldpath_last_researched:{v:'2026-08-02',by:'coldpath-sync',at:'2026-08-04'},
+  coldpath_brief_url:{v:'',by:'',at:''},
+  coldpath_top_signal:{v:'',by:'',at:''}}},
+ tyson:{id:'HS-40388',name:'Tyson Foods, Inc.',owner:'M. Delgado',stage:'Lead',p:{}},
+ newcold:{id:'HS-41502',name:'NewCold Advanced Food Logistics',owner:'',stage:'Lead',p:{}},
+ lineage:{id:'HS-10007',name:'Lineage, Inc.',owner:'J. Park',stage:'Customer',p:{},customer:true},
+});
+let HS=HS_SEED(),SYNC_PV=null;
+try{const r=localStorage.getItem('cp_hs');if(r)HS=JSON.parse(r)}catch(e){}
+const hsSave=()=>{try{localStorage.setItem('cp_hs',JSON.stringify(HS))}catch(e){}};
+/* append-only audit, hash-chained (FNV-1a over the previous hash + the entry) */
+const fnv=s=>{let x=0x811c9dc5;for(let i=0;i<s.length;i++){x^=s.charCodeAt(i);x=Math.imul(x,0x01000193)>>>0}return ('0000000'+x.toString(16)).slice(-8)};
+let SYNC_LOG=[];
+try{const r=localStorage.getItem('cp_synclog');if(r)SYNC_LOG=JSON.parse(r)}catch(e){}
+const logBody=e=>JSON.stringify([e.seq,e.at,e.who,e.kind,e.records,e.fields,e.result]);
+function logAppend(e){
+ const prev=SYNC_LOG.length?SYNC_LOG[SYNC_LOG.length-1].h:'00000000';
+ e.seq=SYNC_LOG.length+1;e.prev=prev;e.h=fnv(prev+logBody(e));
+ SYNC_LOG.push(e);try{localStorage.setItem('cp_synclog',JSON.stringify(SYNC_LOG))}catch(x){}
+}
+const logVerify=()=>SYNC_LOG.every((e,i)=>e.prev===(i?SYNC_LOG[i-1].h:'00000000')&&e.h===fnv(e.prev+logBody(e)));
+function syncPreview(){
+ const rows=[],skipped=[];
+ Object.entries(HS).forEach(([aid,rec])=>{
+  const a=ACCOUNTS.find(x=>x.id===aid);
+  if(rec.customer){skipped.push([rec.name,'Existing customer. The engine holds no prospect fields for customers (C5).']);return}
+  if(!a){skipped.push([rec.name,'Not in the research library.']);return}
+  if(a.status!=='published'){skipped.push([rec.name,a.status==='in-review'?'In review. Nothing syncs until a person approves it.':'Still researching. Nothing syncs until it is published.']);return}
+  SYNC_SCOPE.forEach(f=>{
+   const nv=f.f(a),cur=rec.p[f.k]||{v:'',by:'',at:''};
+   if(String(cur.v)===String(nv))return;
+   const human=cur.by&&cur.by!=='coldpath-sync';
+   rows.push({aid,rec:rec.name,hs:rec.id,k:f.k,n:f.n,from:cur.v,to:nv,conflict:human,by:cur.by,at:cur.at,take:!human});
+  });
+ });
+ return {rows,skipped,at:new Date().toISOString().slice(0,16).replace('T',' ')};
+}
+function syncApply(){
+ if(!SYNC_PV)return;
+ const take=SYNC_PV.rows.filter(r=>r.take),held=SYNC_PV.rows.filter(r=>!r.take);
+ const today=new Date().toISOString().slice(0,10);
+ take.forEach(r=>{HS[r.aid].p[r.k]={v:r.to,by:'coldpath-sync',at:today}});
+ hsSave();
+ logAppend({at:new Date().toISOString().slice(0,16).replace('T',' '),who:AUTH?AUTH.name:'unknown',kind:'sync',
+  records:[...new Set(take.map(r=>r.hs))],fields:take.map(r=>r.k.replace('coldpath_','')),
+  result:take.length?`${take.length} field(s) written · ${held.length} held · ${SYNC_PV.skipped.length} record(s) skipped`:'No changes. HubSpot already matched the agreed fields.'});
+ toast(take.length?`Synced ${take.length} field(s). Logged as entry #${SYNC_LOG.length}.`:'Nothing to sync. Logged.');
+ SYNC_PV=null;render();
+}
+function vSync(){
+ const pv=SYNC_PV,ok=logVerify();
+ const fmtv=v=>v===''||v==null?'<span class="dim">(empty)</span>':esc(v);
+ return h(`<div class="pg"><div style="flex:1"><div class="lbl">Produce</div><div class="h1">HubSpot sync</div>
+  <div class="sub mt" style="margin-top:6px;max-width:760px">The agent never writes to the CRM. A person presses a button, and only the agreed fields move.</div></div>
+  <span class="tag t-violet">Demo · mock HubSpot records · nothing leaves this page</span>
+  <span class="tag t-cyan" title="app/src/services/crm-sync.ts — the same rules, tested against a HubSpot API stand-in">Production sync: built &amp; tested</span>
+  <span class="tag ${SYNC_LIVE?'t-green':'t-amber'}">Live HubSpot connection: ${SYNC_LIVE?'LIVE':'needs a token'}</span></div>
+
+ <div class="grid" style="grid-template-columns:1fr 1fr">
+  <div class="card" id="sync-scope"><div class="card-h">${ic('check')}<span class="h3">Syncs: the agreed fields</span><span class="sp"></span><span class="lbl">${SYNC_SCOPE.length} fields · coldpath_* only</span></div>
+   <div class="card-b" style="padding:6px 18px">${SYNC_SCOPE.map(f=>`<div class="flex" style="gap:10px;padding:7px 0;border-bottom:1px solid var(--line)"><span class="mono xs" style="min-width:190px;color:var(--cyan)">${f.k}</span><span class="sm" style="flex:1"><strong>${esc(f.n)}</strong> <span class="xs dim">— ${esc(f.d)}</span></span></div>`).join('')}
+   <p class="xs dim mt" style="margin:9px 0 6px">There is no control on this screen to widen the scope. Adding a field is a change request, and it is logged in Brief &amp; Changes like any other.</p></div></div>
+  <div class="card"><div class="card-h">${ic('x')}<span class="h3">Never syncs</span><span class="sp"></span><span class="lbl">everything else</span></div>
+   <div class="card-b" style="padding:6px 18px">${SYNC_NEVER.map(x=>`<div style="padding:7px 0;border-bottom:1px solid var(--line)"><div class="sm"><strong>${esc(x[0])}</strong></div><div class="xs dim">${esc(x[1])}</div></div>`).join('')}</div></div>
+ </div>
+
+ <div class="card mt2" id="sync-run"><div class="card-h">${ic('refresh')}<span class="h3">Run a sync</span><span class="sp"></span>
+   <span class="lbl">${pv?'dry run '+esc(pv.at)+' · nothing written yet':'step 1: preview · step 2: confirm'}</span></div>
+  <div class="card-b">
+   ${!pv?`<p class="sm muted mb" style="margin-bottom:12px">Pressing <strong>Preview</strong> compares the engine's approved values with what HubSpot holds now, and shows the exact diff. Nothing is written until you confirm.</p>
+    <button class="btn btn-p" id="sync-preview">${ic('eye')}Preview sync (dry run)</button>`:
+   `${pv.rows.length?`<div class="tscroll" style="border:1px solid var(--line);border-radius:6px"><table><thead><tr><th>Write</th><th>Record</th><th>Field</th><th>HubSpot now</th><th>After sync</th><th>Note</th></tr></thead><tbody>
+     ${pv.rows.map((r,i)=>`<tr${r.conflict?' style="background:var(--amber-g)"':''}><td><input type="checkbox" data-take="${i}" ${r.take?'checked':''}></td>
+      <td class="sm nowrap"><strong>${esc(r.rec)}</strong><div class="mono xs dim">${esc(r.hs)}</div></td>
+      <td class="mono xs">${esc(r.k)}</td><td class="xs">${fmtv(r.from)}</td><td class="xs"><strong>${fmtv(r.to)}</strong></td>
+      <td class="xs ${r.conflict?'':'dim'}">${r.conflict?`<span class="tag t-amber">conflict</span> Set by ${esc(r.by)} in HubSpot on ${esc(r.at)}. Kept as they left it unless you tick to override.`:r.from===''?'New value':'Engine value changed since the last sync'}</td></tr>`).join('')}
+    </tbody></table></div>`:`<p class="sm" style="color:var(--green)">${ic('check')} No changes. HubSpot already matches every agreed field on every eligible record.</p>`}
+    ${pv.skipped.length?`<div class="lbl mt2" style="margin-bottom:6px">Skipped, with the reason</div>
+     <table><tbody>${pv.skipped.map(s=>`<tr><td class="sm nowrap"><strong>${esc(s[0])}</strong></td><td class="xs dim">${esc(s[1])}</td></tr>`).join('')}</tbody></table>`:''}
+    <div class="flex mt2" style="gap:9px">
+     <button class="btn btn-p" id="sync-go">${ic('check')}Confirm &amp; sync <span id="sync-n">${pv.rows.filter(r=>r.take).length}</span> field(s)</button>
+     <button class="btn" id="sync-cancel">Cancel: write nothing</button>
+     <span class="sp"></span><span class="xs dim">Confirming writes the ticked rows only, and appends one entry to the log below.</span></div>`}
+  </div></div>
+
+ <div class="card mt2" id="sync-log"><div class="card-h">${ic('db')}<span class="h3">Sync log</span><span class="sp"></span>
+   <span class="tag ${ok?'t-green':'t-red'}">${ok?'chain verified':'chain broken'}</span>
+   <span class="lbl">append-only · ${SYNC_LOG.length} entr${SYNC_LOG.length===1?'y':'ies'}</span></div>
+  ${SYNC_LOG.length?`<div class="tscroll" style="max-height:300px"><table><thead><tr><th>#</th><th>When</th><th>Who</th><th>Event</th><th>Records</th><th>Fields</th><th>Result</th><th>Hash</th></tr></thead><tbody>
+   ${[...SYNC_LOG].reverse().map(e=>`<tr><td class="mono xs dim">${e.seq}</td><td class="mono xs dim nowrap">${esc(e.at)}</td><td class="xs">${esc(e.who)}</td>
+    <td><span class="tag ${e.kind==='sync'?'t-cyan':'t-gray'}">${esc(e.kind)}</span></td>
+    <td class="mono xs">${esc((e.records||[]).join(', ')||'—')}</td><td class="mono xs dim">${esc((e.fields||[]).join(', ')||'—')}</td>
+    <td class="xs muted">${esc(e.result)}</td><td class="mono xs dim">${esc(e.h)}</td></tr>`).join('')}
+  </tbody></table></div>`:`<div class="card-b"><p class="sm dim">No presses yet. Every sync and every demo reset is recorded here. Entries cannot be edited or removed from this screen.</p></div>`}
+  <div class="card-b flex" style="gap:9px;border-top:1px solid var(--line)"><span class="xs dim" style="flex:1">Each entry carries the hash of the one before it, so an edited or deleted entry breaks the chain and the tag above turns red.</span>
+   <button class="btn btn-s" id="sync-reset" title="Restore the mock HubSpot records. The log keeps a record of the reset.">Reset mock HubSpot</button></div>
+ </div>`);
+}
+function bindSync(V){
+ const p=V.querySelector('#sync-preview');if(p)p.onclick=()=>{SYNC_PV=syncPreview();render()};
+ const c=V.querySelector('#sync-cancel');if(c)c.onclick=()=>{SYNC_PV=null;toast('Nothing written.');render()};
+ const g=V.querySelector('#sync-go');if(g)g.onclick=syncApply;
+ V.querySelectorAll('[data-take]').forEach(cb=>cb.onchange=()=>{
+  const r=SYNC_PV&&SYNC_PV.rows[+cb.dataset.take];if(r)r.take=cb.checked;
+  const n=V.querySelector('#sync-n');if(n)n.textContent=SYNC_PV.rows.filter(x=>x.take).length;
+ });
+ const rs=V.querySelector('#sync-reset');if(rs)rs.onclick=()=>{
+  HS=HS_SEED();hsSave();SYNC_PV=null;
+  logAppend({at:new Date().toISOString().slice(0,16).replace('T',' '),who:AUTH?AUTH.name:'unknown',kind:'demo reset',records:[],fields:[],result:'Mock HubSpot records restored to their starting values.'});
+  toast('Mock records restored. The reset is logged.');render();
+ };
+}
+(function(){
+ NAV.unshift({g:'Start here'},{id:'brief',n:'Brief & Changes',ic:'flag'});
+ const at=NAV.findIndex(x=>x.id==='library');
+ NAV.splice(at<0?NAV.length:at+1,0,{id:'sync',n:'HubSpot Sync',ic:'refresh'});
+ Object.assign(VIEWS,{brief:()=>{const d=vBrief();bindBrief(d);return d},
+                      sync:()=>{const d=vSync();bindSync(d);return d}});
+ Object.assign(VIEW_NAMES,{brief:'Brief & changes',sync:'HubSpot sync'});
+})();
+
+/* ==========================================================================
    GUIDED WALKTHROUGH — first-run tour
    Auto-starts once. Replay any time from "Take the tour" in the top bar.
    Esc or Skip dismisses. Arrow keys step.
    ========================================================================== */
 const TOUR=[
 {v:'dash',sel:null,tag:'Welcome',t:'COLDPATH in about two minutes',
- b:'This is an <b>account-intelligence engine</b>: it builds your target list, researches each account in depth, and produces the deliverables your sales and marketing teams actually use.<br><br>Nothing here is a mockup. The research, the target list and the ingestion paths are all real and working.<br><br><b>Use the arrow keys</b> or Next. Skip any time — the tour is replayable from the top bar.'},
-{v:'dash',sel:'#side',tag:'Navigation',t:'Four groups, following the shape of the work',
- b:'<b>Operate</b> — what is happening across your accounts right now.<br><b>Ingest</b> — how data gets in, and what it has to pass through.<br><b>Produce</b> — the deliverables, and what reps see.<br><b>Explain</b> — architecture and the business case.<br><br>One marketer drives the first three. Reps only ever touch <b>Rep Library</b>.'},
+ b:'This is an <b>account-intelligence engine</b>: it builds your target list, researches each account in depth, and produces the deliverables your sales and marketing teams actually use.<br><br>The research, the EPA data and the ingestion gates are real and run in your browser. The HubSpot records on the Sync screen are mock data, and that screen says so.<br><br><b>Use the arrow keys</b> or Next. Skip any time — the tour is replayable from the top bar.'},
+{v:'brief',sel:'#brief-card',tag:'Start here',t:'Built to someone else\'s brief',
+ b:'This was built to a brief agreed with Ndustrial\'s Head of Product Marketing, and that brief came with standards: provenance on everything, nothing silently dropped, a person approves before anything is used.<br><br>Below it is every change asked for since, each in their words: what was decided, what shipped, and <b>what was not allowed to change</b>.<br><br>Status tags say where each thing actually runs. Nothing is tagged LIVE that is not.'},
+{v:'dash',sel:'#side',tag:'Navigation',t:'Five groups, following the shape of the work',
+ b:'<b>Start here</b> — the brief, and every change asked for since.<br><b>Operate</b> — what is happening across your accounts right now.<br><b>Ingest</b> — how data gets in, and what it has to pass through.<br><b>Produce</b> — the deliverables, what reps see, and the HubSpot sync.<br><b>Explain</b> — architecture and the business case.<br><br>One marketer drives the first three. Reps only ever touch <b>Rep Library</b>.'},
 {v:'dash',sel:'#dash-stats',tag:'The problem',t:'Start with the arithmetic',
  b:'One marketer, six reps, 180 target accounts. Keeping them researched needs <b>2,160 hours a year</b>. The hours actually available are about <b>720</b>.<br><br>That is <b>3× over capacity</b> — so only 60 of 180 accounts ever get researched, and the rest are worked blind or from a nine-month-old brief.<br><br>This is not a discipline problem. It is arithmetic, and arithmetic does not respond to working harder.'},
 {v:'dash',sel:'#dash-queue',tag:'The guarantee',t:'Nothing is ever silently dropped',
  b:'Every gate in the system that refuses, defers or hits a conflict writes here — from all five inbound paths <em>and</em> from account research. Blocking items sort to the top.<br><br>Right now it is showing the <b>5 published people-gaps</b> from the research library. Those are roles the engine could not resolve, and it says so rather than inventing a name.<br><br>If a system tells you everything is fine, it is not looking hard enough.'},
 {v:'list',sel:'#rmp-panel',tag:'The unlock',t:'This panel is a live data pull, not a mockup',
- b:'Any US facility holding more than <b>10,000 lb of anhydrous ammonia</b> must file a Risk Management Plan with EPA — and those filings are <b>public</b>. Ammonia is the dominant industrial refrigerant.<br><br>So this is a near-complete, free enumeration of the entire addressable market: <b>1,382 facilities → 117 accounts → 755 sites across 43 states</b>, with charge size and accident history attached.<br><br>A purchased contact list tells you a company exists. This tells you it runs a large ammonia plant at a specific address.'},
+ b:'Any US facility holding more than <b>10,000 lb of anhydrous ammonia</b> must file a Risk Management Plan with EPA — and those filings are <b>public</b>. Ammonia is the dominant industrial refrigerant.<br><br>So this is a near-complete, free enumeration of the entire addressable market: <b>1,382 facilities → 117 accounts → 755 sites across 43 states</b> (the registry census, customers included), with charge size and accident history attached.<br><br>A purchased contact list tells you a company exists. This tells you it runs a large ammonia plant at a specific address.'},
 {v:'list',sel:'#rmp-panel',tag:'Two things to notice',t:'Entity resolution, and dirty data',
  b:'<b>54 of 117 accounts (46%)</b> were filed under more than one legal name. Americold alone appears four ways. A naive customer blocklist matching the string "Americold" would have queued <b>Americold Logistics, LLC — an 88-site flagship customer — for outbound.</b><br><br>And the outlier: one marine terminal declares <b>89 million lb</b> of ammonia. That is 78% of everything reported in the raw pull. Unvalidated it ranked #15 of 114 prospects, above Hormel and Cargill. The gate flags it, excludes it from scoring, and keeps it visible.'},
 {v:'queue',sel:'.stage',tag:'The pipeline',t:'Seven stages, each one visible',
@@ -4130,8 +4426,10 @@ const TOUR=[
  b:'Open the Business Case Model and <b>drag any slider</b>. Every assumption is editable and every one carries a source note.<br><br>Kroger runs a 0.7% net margin, so <b>$1 of avoided energy spend is worth about $143 of incremental sales.</b> On a $675M portfolio the model finds roughly $45M a year — and it deliberately <em>excludes</em> compliance cost avoidance, truck-roll reduction and demand-response revenue, because a conservative model that is later exceeded beats an aggressive one that has to be defended.'},
 {v:'crm',sel:'#drop',tag:'Ingest 1 of 5',setup(){ING.crm=null},t:'Drop a CRM export — parsed in your browser',
  b:'Real CSV parsing, real header detection, real field mapping you can correct, and eleven gates that report pass, warn or blocked.<br><br>The sample file has faults planted in it on purpose. Load it and watch: <b>C5</b> suppresses two customers filed under aliases, <b>G3</b> rejects a blank row by number while still ingesting the rest, <b>C6</b> flags unassigned owners, and <b>C7</b> produces the list that usually surprises people — <em>registry accounts in your addressable market that are not in your CRM at all.</em><br><br>Nothing is uploaded and nothing is written back. There are no write credentials.'},
-{v:'crm',sel:'#gate-results',tag:'Ingest 1 of 5',setup(){crmRun(SAMPLE_CSV,'sample_salesforce_export.csv')},t:'Every gate reports, including the ones that pass',
- b:'This is the loaded sample. Read the gate list top to bottom — <b>8 matched, 4 CRM-only, 106 whitespace</b>.<br><br>The whitespace number is the commercial argument. It only exists because the CRM import and the registry pull are reconciled against each other rather than stored separately.<br><br>Correct any field mapping above and the gates re-run instantly.'},
+{v:'crm',sel:'#gate-results',tag:'Ingest 1 of 5',setup(){crmRun(SAMPLE_CSV,'sample_hubspot_export.csv')},t:'Every gate reports, including the ones that pass',
+ b:'This is the loaded sample. Read the gate list top to bottom — <b>8 matched, 4 CRM-only, 106 whitespace</b> against the sample file. A real export gives the real whitespace number.<br><br>The whitespace number is the commercial argument. It only exists because the CRM import and the registry pull are reconciled against each other rather than stored separately.<br><br>Correct any field mapping above and the gates re-run instantly.'},
+{v:'sync',sel:'#sync-scope',tag:'Change request 2',t:'Separate from HubSpot, synced with a button',
+ b:'The request: <em>"make it separate from HubSpot, but sync the exact things we want with a button."</em><br><br>So the engine holds no CRM credential. The way back is this button, scoped to six agreed fields that the engine owns. It always shows a dry-run diff first. A value a person changed in HubSpot is held, not overwritten. Every press goes into an append-only, hash-chained log.<br><br>The HubSpot records on this screen are mock, and nothing leaves the page. The same rules are built into the production app, tested against a stand-in for HubSpot\'s API, and runnable locally against a HubSpot mock. It goes live when a HubSpot token is added.'},
 {v:'li',sel:'#lipaste',tag:'Ingest 2 of 5',t:'Reps paste what they find — with attribution',
  b:'Sales Navigator caps exports and automated collection risks account bans, so capture is <b>manual by design</b>. Bulk paste is refused at gate L1.<br><br>Every field is tagged <b>clean</b> or <b>inferred</b>, and separately <b>observed</b> or <b>interpreted</b> — both clickable. Attribution is recorded automatically and immutably: who, when, which URL, and the raw text verbatim.<br><br>Confidence is <b>hard-capped at level 2</b>. There is no code path that raises it — promotion requires an independent level-3 source.'},
 {v:'bd',sel:null,tag:'Ingest 3 of 5',t:'Your old documents, classified not assumed',

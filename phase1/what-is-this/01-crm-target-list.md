@@ -6,7 +6,7 @@
 
 ## What this is
 
-This is where the engine learns who you already work, who owns each account, and — most importantly — **who is already a customer**. You drop in a CSV exported from Salesforce or HubSpot. Nothing is sent anywhere; the file is parsed in your browser.
+This is where the engine learns who you already work, who owns each account, and — most importantly — **who is already a customer**. You drop in a CSV exported from HubSpot, or from any CRM that exports CSV. Nothing is sent anywhere; the file is parsed in your browser.
 
 ## Why it exists
 
@@ -36,7 +36,7 @@ Every step below is a gate. Each one passes, warns, or refuses — and every ref
 
 ## What we will never do with it
 
-- Write anything back to your CRM. There are no write credentials — this is structural, not a setting.
+- Write anything back to your CRM from this import. The import path holds no write credentials — this is structural, not a setting. The only way back is the HubSpot Sync button: a person presses it, and only the agreed fields move.
 - Delete a suppressed row. Suppressed accounts are retained and listed so you can audit every suppression.
 - Guess a column mapping. Unmapped columns are shown to you and left alone.
 - Send the file anywhere. Parsing happens in your browser.

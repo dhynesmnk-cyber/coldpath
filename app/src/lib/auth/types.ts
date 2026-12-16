@@ -11,6 +11,7 @@ export const PERMISSIONS = [
   'capture.create', 'pii.read', 'dashboard.view', 'research.read',
   'ingest.execute', 'review.approve', 'deliverable.publish', 'review.resolve',
   'account.assign', 'cost.read', 'role.grant', 'audit.read', 'customer_list.manage',
+  'crm.sync',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
