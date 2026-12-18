@@ -118,7 +118,7 @@ References: [`app/src/lib/gates/crm-sync.ts`](app/src/lib/gates/crm-sync.ts) (th
 - Same gates, same review queue, same refusal to show a number it cannot source.
 - Status tags stay honest: cement, district energy and EV depots are a plan document, not a screen.
 
-**Tests.** 9 regression tests for the judgment rules (`phase1/test_jev_rules.py`); eval snapshot committed.
+**Tests.** 10 regression tests for the judgment rules (`phase1/test_jev_rules.py`); eval snapshot committed.
 
 | Where | Status |
 |---|---|
